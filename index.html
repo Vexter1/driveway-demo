@@ -18,6 +18,10 @@ a:hover { color: #a63a22; }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid #2f7fb5; outline-offset: 3px; }
 .pick { min-height: 46px; padding: 8px 10px; font: 600 16px Archivo, Arial, sans-serif; border: 2px solid #fff; border-radius: 6px; background: #23282c; color: #fff; cursor: pointer; }
 .pick[aria-pressed="true"] { background: #fff; color: #23282c; }
+/* Fade in on scroll. The class is added by the script, so without JavaScript everything just shows. */
+.fade { opacity: 0; transform: translateY(24px); transition: opacity .6s ease-out, transform .6s ease-out; transition-delay: var(--delay, 0s); }
+.fade.show { opacity: 1; transform: none; }
+@media print { .fade { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
@@ -168,6 +172,31 @@ $('reset').addEventListener('click', () => {
   $('sent').hidden = true;
   $('quote-form').hidden = false;
 });
+// Fade each block in the first time it scrolls into view
+if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const groups = [
+    document.querySelectorAll('section h2'),
+    document.querySelectorAll('#surfaces > div > div:first-of-type'),
+    document.querySelectorAll('#surfaces > div > div:last-of-type > div'),
+    document.querySelectorAll('#how li'),
+    document.querySelectorAll('#questions details'),
+    document.querySelectorAll('#quote-form'),
+  ];
+  const watcher = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      // Also show anything already scrolled past, e.g. after tapping a menu link
+      if (e.isIntersecting || e.boundingClientRect.top < 0) {
+        e.target.classList.add('show');
+        watcher.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  groups.forEach((group, g) => group.forEach((el, i) => {
+    if (g === 2 || g === 3) el.style.setProperty('--delay', `${i * 0.1}s`); // cards and steps follow one another
+    el.classList.add('fade');
+    watcher.observe(el);
+  }));
+}
 </script>
 </body>
 </html>
